@@ -10,10 +10,12 @@ bank_rec "widget/component-decl"
     // a few widgets needs a form to work properly, but do not need any kind of OSRC
     placeholder_form "widget/form" {}
 
+    // Stack the title on top oif the rest of the UI
     menu_split "widget/vbox" 
 	{
 	x=0; y=0; spacing=0;
 	height=650; width=1380;
+	// Title and ledger
 	header_box "widget/hbox" 
 	    {
 	    x=0; y=0; height=30; width=1380;
@@ -41,6 +43,7 @@ bank_rec "widget/component-decl"
 		    refresh_item "widget/connector" { event=Click; target=item_osrc; action=Refresh; }
 		}
 	    }
+	// Split the main body between account/recon selection (left) and the reconciliation itself (right)
 	body_split "widget/hbox"
 	    {
 	    spacing=10;
@@ -73,7 +76,7 @@ bank_rec "widget/component-decl"
 			}
 		    }
 
-		// Reconcilation List Table
+		// Reconciliation List Table
 		recon_osrc "widget/osrc"
 		    {
 		    recon_ledger "widget/parameter" { type=string; param_name=a_ledger_number; }
@@ -85,6 +88,7 @@ bank_rec "widget/component-decl"
 		    replicasize=50; 
 		    readahead=50;
 
+		    // Have this table auto update whenever the account changes
 		    account_link "widget/rule"
 			{
 			ruletype=osrc_relationship;
@@ -95,6 +99,7 @@ bank_rec "widget/component-decl"
 			key_2=a_account_code;
 			target_key_2=a_account_code;
 			}
+
 		    rec_list_header "widget/label"
 			{
 			height=20; width = 200; x=0; y=0;
@@ -108,6 +113,7 @@ bank_rec "widget/component-decl"
 			height=325; width=200; x=0; y=0;
 			t_rec_date "widget/table-column" { title="End Date"; fieldname="a_display_end_date"; }
 			t_rec_diff "widget/table-column" { title="Difference"; fieldname="a_recon_diff"; align='right'; }
+			
 			// Confirm prompt for deletes
 			rec_list_prompt "widget/childwindow"
 			    {
@@ -118,6 +124,7 @@ bank_rec "widget/component-decl"
 			    visible=false;
 			    title="Confirm Delete";
 
+			    // Display the number of line items that will be lost if this is deleted
 			    prompt_calc_osrc "widget/osrc"
 				{
 				calc_ledger "widget/parameter" { type=string; param_name=a_ledger_number; }
@@ -136,6 +143,7 @@ bank_rec "widget/component-decl"
 					AND :a_is_reconciled
 				    ;";
 				autoquery=never;
+				// Make sure this is always tied to the reconciliation table
 				calc_link "widget/rule"
 				    {
 				    ruletype=osrc_relationship;
@@ -154,7 +162,7 @@ bank_rec "widget/component-decl"
 					{
 					height=20; width = 400;
 					align=center;
-					text='Delete this reconcilation?';
+					text='Delete this reconciliation?';
 					label_width=120;
 					}
 				    prompt_calc_form "widget/form"
@@ -173,7 +181,7 @@ bank_rec "widget/component-decl"
 					{
 					height=20; width = 400;
 					align=left;
-					text='To delete the reconcilation, please type "DELETE" in the box below:';
+					text='To delete the reconciliation, please type "DELETE" in the box below:';
 					label_width=120;
 					}
 				    f_unrec_editbox "widget/component"
@@ -197,14 +205,14 @@ bank_rec "widget/component-decl"
 					    {
 					    x=0; y=0; width=60;
 					    text="Delete";
-					    enabled=runclient(:f_unrec_editbox:value = 'DELETE');
+					    enabled=runclient(:f_unrec_editbox:content = 'DELETE');
 					    close_rec_prompt2 "widget/connector" { event=Click; target=rec_list_prompt; action=Close; }
 					    refresh_rec "widget/connector" { event=Click; target=recon_osrc; action=QueryParam; event_delay=0.1; }
 					    clear_rec "widget/connector" { event=Click; target=prompt_clear_osrc; action=QueryParam; }
 					    }
 					}
 					
-					// privide functionality to clear and delete a reconciliation 
+				    // call the clear script on whichever reconciliation needs deleted.
 				    prompt_clear_osrc "widget/osrc"
 					{
 					clear_ledger "widget/parameter" { type=string; param_name=a_ledger_number; }
@@ -430,7 +438,7 @@ bank_rec "widget/component-decl"
 					;";
 				    autoquery=never;
 				    }
-				// cannot have it read from the feild directly or it will mess up saves, so set when form loads
+				// cannot have it read from the field directly or it will mess up saves, so set when form loads
 				f_rec_update_error "widget/connector" 
 				    {
 				    source=rec_form;
@@ -439,7 +447,7 @@ bank_rec "widget/component-decl"
 				    action=SetValue;
 				    Value=runclient(:recon_osrc:error_message);
 				    }
-				// keep the period field up to date by runing query on change and setting value after
+				// keep the period field up to date by running query on change and setting value after
 				f_rec_find_period "widget/connector" 
 				    {
 				    source=f_rec_end_date;
@@ -463,7 +471,7 @@ bank_rec "widget/component-decl"
 				    target=warning_label;
 				    event=EndQuery;
 				    action=SetValue;
-				    Value=runclient(condition(:period_update_osrc:a_period IS NULL, "ERROR: End Date lies outside of a valid peroid", :recon_osrc:error_message));
+				    Value=runclient(condition(:period_update_osrc:a_period IS NULL, "ERROR: End Date lies outside of a valid period", :recon_osrc:error_message));
 				    }
 				f_rec_period_cancel "widget/connector" 
 				    {
@@ -476,7 +484,7 @@ bank_rec "widget/component-decl"
 				}
 			    }
 			}
-		    // sidebar next to the main reconcilation form 
+		    // sidebar next to the main reconciliation form 
 		    sidebar_box "widget/vbox" 
 			{
 			y=0; x=0; width=330; height=125;
@@ -654,86 +662,101 @@ bank_rec "widget/component-decl"
 			// the row detail is scaled to have the form overlap the rows.
 			rec_item_limited_detail "widget/table-row-detail"
 			    {
-			    height = 1; width=1; // these odd dimensions help the table still scale properly
+			    height=30; width=1165;
 			    show_on_new=0;
 			    display_for=runclient(:item_osrc:a_origin IS NOT NULL);
 			    // TODO: add check for endorsement 
 			    // TODO: consider adding in pane, and hiding all of the normal info so can just display?
-			    rec_item_limited_form "widget/form"
+
+			    rec_item_limited_pane "widget/pane"
 				{
-				objectsource=item_osrc;
-				item_limited_form_box "widget/hbox" 
+				x=5; y=2; height=25; width = 1155;
+				style="bordered";
+				bgcolor = "#d0d0d0";
+				border_color = "#abcdef";
+
+				rec_item_limited_form "widget/form"
 				    {
-				    y = -15;
-				    spacing = 5;
-				    // only include the feilds that make sense to set/edit
-				    f_lim_spacer_1 "widget/autolayoutspacer" { width=475; }
-	
-				    f_lim_a_comment "widget/component"
+				    objectsource=item_osrc;
+
+				    item_limited_form_box "widget/hbox" 
 					{
-					path="/sys/cmp/smart_field.cmp";
-					width=400;
-					field = 'a_comment';
-					ctl_type=editbox; 
-					label_width=75;
-					text="";
-					height = 18;
+					y = 1 ;
+					spacing = 5;
+
+					// only need to let them edit the comment
+					f_lim_a_comment "widget/component"
+					    {
+					    path="/sys/cmp/smart_field.cmp";
+					    width=400;
+					    field = 'a_comment';
+					    ctl_type=editbox; 
+					    label_width=75;
+					    text="Comment: ";
+					    height = 18;
+					    }
+					// fields abstracted from the user
+					f_lim_rec_item_meta "widget/component" { path="/apps/kardia/modules/base/record_metadata_hidden.cmp"; }
 					}
-				    // fields abstracted from the user
-				    f_lim_rec_item_meta "widget/component" { path="/apps/kardia/modules/base/record_metadata_hidden.cmp"; }
 				    }
 				}
 			    }
 		
 			// form to show when working with custom items
-			// this row detail, like the one above, has the form placed on the row itself. 
 			rec_item_detail "widget/table-row-detail"
 			    { 
-			    height = 1; width=1; // dimensions hide the row detail while perserving table format when scaled
+			    height=60; width=1165;
 			    show_on_new=1;
-			    display_for=runclient(:item_osrc:a_origin IS NULL);
-			    rec_item_form "widget/form"
+			    // Display for custom gifts. Need to check discardable to display on new.
+			    display_for=runclient(:item_osrc:a_origin IS NULL OR :rec_item_form:is_discardable);
+
+			    rec_item_detail_pane "widget/pane"
 				{
-				objectsource=item_osrc;
-				item_form_box "widget/hbox" 
+				x=5; y=2; height=55; width = 1155;
+				style="bordered";
+				bgcolor = "#d0d0d0";
+				border_color = "#abcdef";
+				rec_item_form "widget/form"
 				    {
-				    y = -15;
-				    spacing = 5;
-				    // only include the feilds that make sense to set/edit
-				    f_spacer_1 "widget/autolayoutspacer" { width=100; }
-				    f_a_date_posted "widget/component"
+				    objectsource=item_osrc;
+				    item_form_box "widget/hbox" 
 					{
-					path="/sys/cmp/smart_field.cmp";
-					width=115;
-					field='a_item_date';
-					ctl_type='datetime'; 
-					label_width=1;
-					text="";
-					height = 18;
+					y = 15;
+					spacing = 5;
+					// only include the fields that make sense to set/edit
+					f_a_date_posted "widget/component"
+					    {
+					    path="/sys/cmp/smart_field.cmp";
+					    width=180;
+					    field='a_item_date';
+					    ctl_type='datetime'; 
+					    label_width=75;
+					    text="item date: ";
+					    height = 18;
+					    }
+					f_a_comment "widget/component"
+					    {
+					    path="/sys/cmp/smart_field.cmp";
+					    width=400;
+					    field = 'a_comment';
+					    ctl_type=editbox; 
+					    label_width=75;
+					    text="Comment: ";
+					    height = 18;
+					    }
+					f_a_amount "widget/component"
+					    {
+					    path="/sys/cmp/smart_field.cmp";
+					    width=300; height = 18;
+					    ctl_type=editbox; 
+					    align=right;
+					    label_width=75;
+					    text="Amount:";
+					    field = 'a_amount';
+					    }
+					// fields abstracted from the user
+					f_rec_item_meta "widget/component" { path="/apps/kardia/modules/base/record_metadata_hidden.cmp"; }
 					}
-				    f_spacer_2 "widget/autolayoutspacer" { width=325; }
-				    f_a_comment "widget/component"
-					{
-					path="/sys/cmp/smart_field.cmp";
-					width=330;
-					field = 'a_comment';
-					ctl_type=editbox; 
-					label_width=1;
-					text="";
-					height = 18;
-					}
-				    f_a_amount "widget/component"
-					{
-					path="/sys/cmp/smart_field.cmp";
-					width=230; height = 18;
-					ctl_type=editbox; 
-					align=right;
-					label_width=1;
-					text="Amount:";
-					field = 'a_amount';
-					}
-				    // fields abstracted from the user
-				    f_rec_item_meta "widget/component" { path="/apps/kardia/modules/base/record_metadata_hidden.cmp"; }
 				    }
 				}
 			    }
