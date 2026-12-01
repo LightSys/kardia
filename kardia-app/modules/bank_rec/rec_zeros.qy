@@ -61,7 +61,7 @@ last_bank_rec "system/query"
 	    error_message = condition((:r1:a_bank_start_balance IS NOT NULL 
 		AND :r2:a_bank_end_balance IS NOT NULL 
 		AND :r1:a_bank_start_balance != :r2:a_bank_end_balance),
-		'WARNING: The indicated Start Balance does not line up with the previous End Balance',
+		'WARNING: The indicated Start Balance does not line up with the previous End Balance ('+dateformat(:r2:a_end_date, 'dd MMM yyyy')+', was '+convert(string, :r2:a_bank_end_balance)+')',
 		''),
 	    :r1:a_period,
 	    :r1:a_comment
