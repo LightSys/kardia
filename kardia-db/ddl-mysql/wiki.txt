@@ -176,7 +176,11 @@
 * [[Kardia:NewTables_a_subtrx_xfer| a_subtrx_xfer]]
 * [[Kardia:NewTables_a_subtrx_deposit| a_subtrx_deposit]]
 * [[Kardia:NewTables_a_subtrx_cashxfer| a_subtrx_cashxfer]]
+* [[Kardia:NewTables_i_association| i_association]]
+* [[Kardia:NewTables_i_acct_association| i_acct_association]]
 * [[Kardia:NewTables_i_eg_gift_import| i_eg_gift_import]]
+* [[Kardia:NewTables_i_eg_deposit_config| i_eg_deposit_config]]
+* [[Kardia:NewTables_i_eg_ignored_info| i_eg_ignored_info]]
 * [[Kardia:NewTables_i_eg_gift_trx_fees| i_eg_gift_trx_fees]]
 * [[Kardia:NewTables_i_eg_giving_url| i_eg_giving_url]]
 * [[Kardia:NewTables_i_crm_partner_import| i_crm_partner_import]]
@@ -3218,13 +3222,13 @@ p_notification
 |notification method line item. -- 
 |
 |- bgcolor=silver
-|p_contact_id
+|p_recip_contact_id
 |integer
 |null 
 |the p_contact_info ID from the notification method preference at the time the notification was SENT. Denormalization for historical recordkeeping. -- 
 |
 |- bgcolor=silver
-|p_contact_data
+|p_recip_contact_data
 |varchar(255)
 |null 
 |the p_contact_info data, including phone country/area, for the notification method at the time the notification was SENT. Denormalization for historical recordkeeping. -- 
@@ -3233,7 +3237,13 @@ p_notification
 |p_status
 |char(1)
 |not null 
-|status of this notification: (N)ew, (U)pdated, (S)ent, (D)eleted/discarded -- 
+|status of this notification: (N)ew, (U)pdated, (P)rocessing, (S)ent, (D)eleted/discarded, (F)ailed -- 
+|
+|- bgcolor=silver
+|p_sending_group_key
+|varchar(80)
+|null 
+|a unique code used to group notifications together in a batch for sending -- 
 |
 |- bgcolor=silver
 |p_sent_date
@@ -3252,6 +3262,24 @@ p_notification
 |varchar(900)
 |null 
 |response, if any, from the notification recipient -- 
+|
+|- bgcolor=silver
+|p_data_1
+|varchar(255)
+|null 
+|Misc data field 1, notification source dependent. -- 
+|
+|- bgcolor=silver
+|p_data_2
+|varchar(255)
+|null 
+|Misc data field 2, notification source dependent. -- 
+|
+|- bgcolor=silver
+|p_data_3
+|varchar(255)
+|null 
+|Misc data field 3, notification source dependent. -- 
 |
 |- bgcolor=silver
 |s_date_created
@@ -3289,8 +3317,10 @@ p_notification
 * unique key: p_notify_recip_idx (p_recip_partner_key, p_notify_id)
 * unique key: p_notify_source_idx (p_source_partner_key, p_notify_id)
 * unique key: p_notify_type_idx (p_notify_type, p_object_id, p_recip_partner_key, p_notify_method, p_notify_method_item, p_notify_id)
+* unique key: p_notify_send_idx (p_sending_group_key, p_notify_id)
 ==Indexes==
 * p_notify_recip_idx on p_notification (p_recip_partner_key, p_notify_id)
+* p_notify_send_idx on p_notification (p_sending_group_key, p_notify_id)
 * p_notify_source_idx on p_notification (p_source_partner_key, p_notify_id)
 * p_notify_type_idx on p_notification (p_notify_type, p_object_id, p_recip_partner_key, p_notify_method, p_notify_method_item, p_notify_id)
 ==References==
@@ -3332,6 +3362,24 @@ p_notification_type
 |varchar(255)
 |not null 
 |Short label for the object being referenced by the object ID in p_notification -- 
+|
+|- bgcolor=silver
+|p_data_1_label
+|varchar(48)
+|null 
+|Misc data field 1 label -- 
+|
+|- bgcolor=silver
+|p_data_2_label
+|varchar(48)
+|null 
+|Misc data field 2 label -- 
+|
+|- bgcolor=silver
+|p_data_3_label
+|varchar(48)
+|null 
+|Misc data field 3 label -- 
 |
 |- bgcolor=silver
 |s_date_created
@@ -11615,6 +11663,12 @@ a_bank_recon_item
 |Comments on the line item. -- 
 |
 |- bgcolor=silver
+|a_item_date
+|datetime
+|not null 
+|The primary date associated with the transaction, such as the effective date from the GL. -- 
+|
+|- bgcolor=silver
 |s_date_created
 |datetime
 |not null 
@@ -17679,6 +17733,198 @@ a_subtrx_cashxfer
 ==References==
 
 
+i_association
+==Description==
+
+==Tables==
+{| border
+|- bgcolor=grey
+!FIELD!!TYPE!!Default/Null!!ORIGINAL COMMENT!!DISCUSSION
+|- bgcolor=silver
+|i_assoc_service
+|varchar(16)
+|not null 
+|Code for the external service -- 
+|
+|- bgcolor=silver
+|i_assoc_type
+|varchar(16)
+|not null 
+|Code for the association type (currently supported: 'partner' for partner/donor) -- 
+|
+|- bgcolor=silver
+|i_assoc_external_id
+|varchar(80)
+|not null 
+|External identifier (e.g., giving service donor ID) -- 
+|
+|- bgcolor=silver
+|i_assoc_hist_id
+|integer
+|not null 
+|Sequential id of this association - so we can record how associations change over time and refer back to them -- 
+|
+|- bgcolor=silver
+|i_assoc_start_date
+|datetime
+|null 
+|Starting date this association applies to. Null if no starting date. -- 
+|
+|- bgcolor=silver
+|i_assoc_end_date
+|datetime
+|null 
+|Ending date this association applies to. Null if no ending date. -- 
+|
+|- bgcolor=silver
+|i_assoc_id
+|varchar(80)
+|not null 
+|Internal identifier (e.g., Kardia partner ID) -- 
+|
+|- bgcolor=silver
+|i_assoc_future
+|integer
+|null 
+|Future applicability of this mapping: 0=low, 1=medium, 2=high -- 
+|
+|- bgcolor=silver
+|s_date_created
+|datetime
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_created_by
+|varchar(20)
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_date_modified
+|datetime
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_modified_by
+|varchar(20)
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|__cx_osml_control
+|varchar(255)
+|null 
+| -- 
+|
+|}
+==Keys==
+* primary key: i_assoc_pk (i_assoc_service, i_assoc_type, i_assoc_external_id, i_assoc_hist_id)
+==Indexes==
+* i_assoc_int_idx on i_association (i_assoc_service, i_assoc_type, i_assoc_internal_id, i_assoc_external_id, i_assoc_hist_id)
+==References==
+
+
+i_acct_association
+==Description==
+
+==Tables==
+{| border
+|- bgcolor=grey
+!FIELD!!TYPE!!Default/Null!!ORIGINAL COMMENT!!DISCUSSION
+|- bgcolor=silver
+|a_ledger_number
+|char(10)
+|not null 
+|Accounting ledger (legal entity) -- 
+|
+|- bgcolor=silver
+|i_assoc_service
+|varchar(16)
+|not null 
+|Code for the external service -- 
+|
+|- bgcolor=silver
+|i_assoc_type
+|varchar(16)
+|not null 
+|Code for the association type (currently supported: 'fund', 'account', 'donoraccount') -- 
+|
+|- bgcolor=silver
+|i_assoc_external_id
+|varchar(80)
+|not null 
+|External identifier (e.g., giving service donor ID) -- 
+|
+|- bgcolor=silver
+|i_assoc_hist_id
+|integer
+|not null 
+|Sequential id of this association - so we can record how associations change over time and refer back to them -- 
+|
+|- bgcolor=silver
+|i_assoc_start_date
+|datetime
+|null 
+|Starting date this association applies to. Null if no starting date. -- 
+|
+|- bgcolor=silver
+|i_assoc_end_date
+|datetime
+|null 
+|Ending date this association applies to. Null if no ending date. -- 
+|
+|- bgcolor=silver
+|i_assoc_id
+|varchar(80)
+|not null 
+|Internal identifier (e.g., Kardia partner ID) -- 
+|
+|- bgcolor=silver
+|i_assoc_future
+|integer
+|null 
+|Future applicability of this mapping: 0=low, 1=medium, 2=high -- 
+|
+|- bgcolor=silver
+|s_date_created
+|datetime
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_created_by
+|varchar(20)
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_date_modified
+|datetime
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_modified_by
+|varchar(20)
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|__cx_osml_control
+|varchar(255)
+|null 
+| -- 
+|
+|}
+==Keys==
+* primary key: i_acct_assoc_pk (a_ledger_number, i_assoc_service, i_assoc_type, i_assoc_external_id, i_assoc_hist_id)
+==Indexes==
+* i_acct_assoc_int_idx on i_acct_association (a_ledger_number, i_assoc_service, i_assoc_type, i_assoc_internal_id, i_assoc_external_id, i_assoc_hist_id)
+==References==
+
+
 i_eg_gift_import
 ==Description==
 
@@ -17714,7 +17960,7 @@ i_eg_gift_import
 |i_eg_trx_uuid
 |char(36)
 |not null 
-|UUID for the transaction record -- 
+|UUID for the transaction record. A transaction can contain one or more designations / line items. -- 
 |
 |- bgcolor=silver
 |i_eg_donor_uuid
@@ -18008,7 +18254,7 @@ i_eg_gift_import
 |i_eg_deposit_uuid
 |char(36)
 |null 
-|ID of the deposit. -- 
+|ID of the deposit. See wiki definition of what "the deposit" means. A deposit contains one or more transactions. -- 
 |
 |- bgcolor=silver
 |i_eg_contra_deposit_uuid
@@ -18026,13 +18272,13 @@ i_eg_gift_import
 |i_eg_deposit_gross_amt
 |decimal(14,4)
 |null 
-|gross amount of the deposit before fees -- 
+|gross amount of the deposit before fees. See wiki definition of what "the deposit" means. -- 
 |
 |- bgcolor=silver
 |i_eg_deposit_amt
 |decimal(14,4)
 |null 
-|net amount of the deposit -- 
+|net amount of the deposit. See wiki definition of what "the deposit" means. -- 
 |
 |- bgcolor=silver
 |i_eg_is_modified
@@ -18180,6 +18426,196 @@ i_eg_gift_import
 * i_eg_kgiftbatch_idx on i_eg_gift_import (a_batch_number, a_ledger_number, i_eg_trx_uuid, i_eg_desig_uuid, i_eg_line_item)
 * i_eg_postproc_idx on i_eg_gift_import (i_eg_postprocess, a_ledger_number, i_eg_trx_uuid, i_eg_desig_uuid, i_eg_line_item)
 * i_eg_stats_idx on i_eg_gift_import (i_eg_gift_trx_date, i_eg_status, i_eg_donormap_confidence, i_eg_fundmap_confidence, i_eg_acctmap_confidence, a_batch_number, i_eg_gift_amount, a_ledger_number, i_eg_trx_uuid, i_eg_desig_uuid, i_eg_line_item)
+==References==
+
+
+i_eg_deposit_config
+==Description==
+
+==Tables==
+{| border
+|- bgcolor=grey
+!FIELD!!TYPE!!Default/Null!!ORIGINAL COMMENT!!DISCUSSION
+|- bgcolor=silver
+|a_ledger_number
+|char(10)
+|not null 
+|ledger number for this data -- 
+|
+|- bgcolor=silver
+|i_eg_depfee_id
+|integer
+|not null 
+|A unique ID for the deposits/fees configuration. -- 
+|
+|- bgcolor=silver
+|i_eg_service
+|varchar(16)
+|null 
+|Service ID (e.g. EG, EGS, SS) from Kardia online giving service plugin, or null to apply to all service plugins -- 
+|
+|- bgcolor=silver
+|i_eg_processor
+|varchar(80)
+|null 
+|Name of payment processor, or null to apply to all payment processors -- 
+|
+|- bgcolor=silver
+|i_eg_gift_currency
+|varchar(16)
+|null 
+|currency of gift (e.g. USD, CAD, etc), or null to apply to all currencies -- 
+|
+|- bgcolor=silver
+|i_eg_gift_pmt_type
+|varchar(16)
+|null 
+|Payment type, or null to apply to all payment types. -- 
+|
+|- bgcolor=silver
+|i_eg_deposit_method
+|char(1)
+|not null 
+|Deposit method: (G)ross Deposits, (N)et Deposits, or (X) for no automatic deposits import. -- 
+|
+|- bgcolor=silver
+|i_eg_fees_method
+|char(1)
+|not null 
+|Fees method: (N) for net fees subtracted from the deposit and posted as a GL batch, (D) for daily disbursements fees batches, (P) for using a payable GL account, or (X) for no automatic fees import. -- 
+|
+|- bgcolor=silver
+|i_eg_fees_fund
+|char(20)
+|null 
+|Fund for the transaction fees payable -- 
+|
+|- bgcolor=silver
+|i_eg_fees_account_code
+|char(16)
+|null 
+|GL Account for the transaction fees payable -- 
+|
+|- bgcolor=silver
+|i_eg_fees_payee
+|char(10)
+|null 
+|Partner key for payee receiving electronic giving fees -- 
+|
+|- bgcolor=silver
+|i_eg_calc_method
+|char(1)
+|not null 
+|Fee calculation method: (I) for fees data provided by online giving import module, or (M) for manually calculated fees using data in this record. -- 
+|
+|- bgcolor=silver
+|i_eg_calc_rounding
+|char(1)
+|null 
+|Rounding method for manually calculated fees that aren't whole cent amounts: (R) round normally, (D) always round down to the cent, or (U) always round up to the cent -- 
+|
+|- bgcolor=silver
+|i_eg_fee_flat_amt
+|decimal(14,4)
+|null 
+|Flat part of fee, if using manual calculation. -- 
+|
+|- bgcolor=silver
+|i_eg_fee_pct_amt
+|float
+|null 
+|Percentage part of fee, if using manual calculation. -- 
+|
+|- bgcolor=silver
+|s_date_created
+|datetime
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_created_by
+|varchar(20)
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_date_modified
+|datetime
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_modified_by
+|varchar(20)
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|__cx_osml_control
+|varchar(255)
+|null 
+| -- 
+|
+|}
+==Keys==
+* primary key: i_eg_deposit_config_pk (a_ledger_number, i_eg_depfee_id)
+==Indexes==
+==References==
+
+
+i_eg_ignored_info
+==Description==
+
+==Tables==
+{| border
+|- bgcolor=grey
+!FIELD!!TYPE!!Default/Null!!ORIGINAL COMMENT!!DISCUSSION
+|- bgcolor=silver
+|p_partner_key
+|char(10)
+|not null 
+|partner key -- 
+|
+|- bgcolor=silver
+|i_eg_info
+|varchar(255)
+|not null 
+|data to be ignored -- 
+|
+|- bgcolor=silver
+|s_date_created
+|datetime
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_created_by
+|varchar(20)
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_date_modified
+|datetime
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|s_modified_by
+|varchar(20)
+|not null 
+| -- 
+|
+|- bgcolor=silver
+|__cx_osml_control
+|varchar(255)
+|null 
+| -- 
+|
+|}
+==Keys==
+* primary key: i_eg_ignored_pk (p_partner_key, i_eg_info)
+==Indexes==
 ==References==
 
 
@@ -21160,6 +21596,7 @@ s_request_type
 * primary key: s_reqtype_pk (s_request_type)
 ==Indexes==
 ==References==
+==Data==
 
 
 s_audit
