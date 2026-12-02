@@ -97,7 +97,18 @@ plugin_base_config_rec "widget/component-decl"
 		}
 	    }
 
-	account_header_label "widget/label" { height=15; width=300; style=bold; text="Account Settings:"; }
+	account_header_box "widget/hbox"
+	    {
+	    height=15;
+	    account_header_label "widget/label" { height=15; width=125; style=bold; text="Account Settings:"; }
+	    account_header_warning "widget/label"
+		{
+		height=15;width=325;
+		style=bold;
+		text=runserver(condition(has_endorsement('kardia:recon_manage', 'kardia:ledger'), '', 'WARNING: Requires recon_manage endorsement to edit'));
+		textcolor=red; 
+		}
+	    }
 
 	search_box "widget/hbox"
 	    {
@@ -241,8 +252,28 @@ plugin_base_config_rec "widget/component-decl"
 		
 		acct_tbl_code "widget/table-column" { title="Account Code"; fieldname="a_account_code"; width=10; }
 		acct_tbl_desc "widget/table-column" { title="Account Description"; fieldname="a_acct_desc"; width=50; }
-		acct_tbl_isrec "widget/table-column" { type="checkbox"; title="rec?"; fieldname="a_is_reconcilable";   width=5; } 
-		acct_tbl_isCust "widget/table-column" { type="checkbox"; title="cust?"; fieldname="a_is_customizable"; width=5; }
+		acct_tbl_isrec "widget/table-column"
+		    {
+		    // make sure the user has the proper endorsement
+		    type=runserver(condition(has_endorsement('kardia:recon_manage', 'kardia:ledger'), 'checkbox', 'check'));
+		    title="rec?";
+		    fieldname="a_is_reconcilable";
+		    caption_align=center;
+		    align=center;
+		    width=5;
+		    } 
+		acct_tbl_isCust "widget/table-column"
+		    {
+		    // make sure the user had the proper endorsement
+		    type=runserver(condition(has_endorsement('kardia:recon_manage', 'kardia:ledger'), 'checkbox', 'check'));
+		    title="cust?";
+		    fieldname="a_is_customizable";
+		    caption_align=center;
+		    align=center;
+		    width=5;
+		    }
+
+		// when the user clicks a checkbox, set the value in the database
 		update_rec "widget/connector"
 		    {
 		    source=account_table;
@@ -250,7 +281,7 @@ plugin_base_config_rec "widget/component-decl"
 		    event=Click;
 		    action=Modify;
 		    a_is_reconcilable=runclient(condition(:a_is_reconcilable == 0, 1, 0));
-		    event_condition=runclient(:Column == 'a_is_reconcilable'); 
+		    event_condition=runclient(:Column == 'a_is_reconcilable' AND has_endorsement('kardia:recon_manage', 'kardia:ledger:' + :ledger_osrc:a_ledger_number + ":")); 
 		    }
 		update_cust "widget/connector"
 		    {
@@ -259,7 +290,7 @@ plugin_base_config_rec "widget/component-decl"
 		    event=Click;
 		    action=Modify;
 		    a_is_customizable=runclient(condition(:a_is_customizable == 0, 1, 0));
-		    event_condition=runclient(:Column == 'a_is_customizable'); 
+		    event_condition=runclient(:Column == 'a_is_customizable' AND has_endorsement('kardia:recon_manage', 'kardia:ledger:' + :ledger_osrc:a_ledger_number + ":")); 
 		    }
 
 		// When the user clicks to enable reconciliation, import gifts from that account into the recon item table
@@ -278,7 +309,7 @@ plugin_base_config_rec "widget/component-decl"
 		    action=QueryParam;
 		    a_ledger_number=runclient(:a_ledger_number);
 		    a_account_code=runclient(:a_account_code);
-		    event_condition=runclient(:Column == 'a_is_reconcilable' AND :a_is_reconcilable == 0);
+		    event_condition=runclient(:Column == 'a_is_reconcilable' AND :a_is_reconcilable == 0 AND has_endorsement('kardia:recon_manage', 'kardia:ledger:' + :ledger_osrc:a_ledger_number + ":"));
 		    }
 		// When the user clicks to disable reconciliation, remove unreconciled gifts from that account already in the recon item table
 		disable_osrc "widget/osrc"
@@ -296,7 +327,7 @@ plugin_base_config_rec "widget/component-decl"
 		    action=QueryParam;
 		    a_ledger_number=runclient(:a_ledger_number);
 		    a_account_code=runclient(:a_account_code);
-		    event_condition=runclient(:Column == 'a_is_reconcilable' AND :a_is_reconcilable == 1);
+		    event_condition=runclient(:Column == 'a_is_reconcilable' AND :a_is_reconcilable == 1 AND has_endorsement('kardia:recon_manage', 'kardia:ledger:' + :ledger_osrc:a_ledger_number + ":"));
 		    }
 		}
 	    }

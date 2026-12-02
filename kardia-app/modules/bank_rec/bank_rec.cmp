@@ -262,6 +262,8 @@ bank_rec "widget/component-decl"
 				clickimage="/sys/images/ico25c.gif";
 				disabledimage="/sys/images/ico25d.gif";
 				tooltip = runserver("Create a new reconciliation");
+				require_endorsements="kardia:recon_entry";
+				endorsement_context=runserver("kardia:ledger:" + :this:ledger + ":");
 				enabled = runclient(:rec_form:is_newable);
 				recon_cnNew "widget/connector" { event="Click"; target=rec_form; action="New"; }
 				}
@@ -274,6 +276,8 @@ bank_rec "widget/component-decl"
 				clickimage="/sys/images/ico24c.gif";
 				disabledimage="/sys/images/ico24d.gif";
 				tooltip = runserver("Delete this reconciliation");
+				require_endorsements="kardia:recon_manage";
+				endorsement_context=runserver("kardia:ledger:" + :this:ledger + ":");
 				enabled = runclient(:rec_form:is_editable);
 				delete_rec_prompt "widget/connector" { event=Click; target=rec_list_prompt; action=Open; event_delay=0.1; }
 				    delete_rec_confirm_clear "widget/connector" { event=Click; target=f_unrec_editbox; action=SetValue; Value=runclient(""); }
@@ -324,7 +328,7 @@ bank_rec "widget/component-decl"
 					height=20; width = 280;
 					path="/sys/cmp/smart_field.cmp";
 					field = 'a_bank_start_balance';
-					ctl_type=editbox; 
+					ctl_type=runserver(condition(has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :this:ledger + ":"), 'editbox', 'label'));
 					text='Start Balance:';
 					label_width=100;
 					}
@@ -348,7 +352,7 @@ bank_rec "widget/component-decl"
 					height = 20; width = 260;
 					path="/sys/cmp/smart_field.cmp";
 					field = 'a_end_date';
-					ctl_type=datetime;
+					ctl_type=runserver(condition(has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :this:ledger + ":"), 'datetime', 'label'));
 					text='End Date:';
 					label_width=80;
 					}
@@ -357,7 +361,7 @@ bank_rec "widget/component-decl"
 					height = 20; width = 280;
 					path="/sys/cmp/smart_field.cmp";
 					field = 'a_bank_end_balance';
-					ctl_type=editbox; 
+					ctl_type=runserver(condition(has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :this:ledger + ":"), 'editbox', 'label'));
 					text='End Balance:';
 					label_width=100;
 					}
@@ -381,7 +385,7 @@ bank_rec "widget/component-decl"
 					height = 20; width = 600;
 					path="/sys/cmp/smart_field.cmp";
 					field = 'a_comment';
-					ctl_type=editbox; 
+					ctl_type=runserver(condition(has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :this:ledger + ":"), 'editbox', 'label'));
 					text='Comment:';
 					label_width=80;
 					}
@@ -390,7 +394,11 @@ bank_rec "widget/component-decl"
 					{
 					width=80;
 					text = "Save";
+					// do not display the button if the user does not have the endorsement
+					require_endorsements="kardia:recon_entry";
+					endorsement_context=runserver("kardia:ledger:" + :this:ledger + ":");
 					enabled = runclient(:rec_form:is_savable);
+					
 
 					f_rec_save "widget/connector" { event=Click; target=rec_form; action=Save; }
 					}
@@ -399,6 +407,9 @@ bank_rec "widget/component-decl"
 					{
 					width=80;
 					text = "Cancel";
+					// do not display the button if the user does not have the endorsement
+					require_endorsements="kardia:recon_entry";
+					endorsement_context=runserver("kardia:ledger:" + :this:ledger + ":");
 					enabled = runclient(:rec_form:is_discardable);
 
 					f_rec_cancel "widget/connector" { event=Click; target=rec_form; action=Discard; }
@@ -475,6 +486,9 @@ bank_rec "widget/component-decl"
 				    }
 				f_rec_period_cancel "widget/connector" 
 				    {
+				    // this is reliant on the cancel button existing, so make sure endorsement is there
+				    require_endorsements="kardia:recon_entry";
+				    endorsement_context=runserver("kardia:ledger:" + :this:ledger + ":");
 				    source=f_rec_cancel_btn;
 				    target=warning_label;
 				    event=Click;
@@ -658,13 +672,13 @@ bank_rec "widget/component-decl"
 			    event_condition=runclient(:Column == 'a_display_key' AND :item_osrc:a_origin == 'GL'); 
 			    }
 
-			// Limited form for normal items
+			// Limited form for normal items, or any item without the recon_entry endorsement
 			// the row detail is scaled to have the form overlap the rows.
 			rec_item_limited_detail "widget/table-row-detail"
 			    {
 			    height=30; width=1165;
 			    show_on_new=0;
-			    display_for=runclient(:item_osrc:a_origin IS NOT NULL);
+			    display_for=runclient(:item_osrc:a_origin IS NOT NULL OR NOT has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :ledger:value + ":"));
 			    // TODO: add check for endorsement 
 			    // TODO: consider adding in pane, and hiding all of the normal info so can just display?
 
@@ -684,13 +698,13 @@ bank_rec "widget/component-decl"
 					y = 1 ;
 					spacing = 5;
 
-					// only need to let them edit the comment
+					// only need to let them edit the comment, and only if they have the perform or entry endorsement
 					f_lim_a_comment "widget/component"
 					    {
 					    path="/sys/cmp/smart_field.cmp";
-					    width=400;
+					    width=1000;
 					    field = 'a_comment';
-					    ctl_type=editbox; 
+					    ctl_type=runserver(condition(has_endorsement('kardia:recon_perform', 'kardia:ledger:' + :this:ledger + ":") OR has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :this:ledger + ":"), 'editbox', 'label'));
 					    label_width=75;
 					    text="Comment: ";
 					    height = 18;
@@ -707,8 +721,8 @@ bank_rec "widget/component-decl"
 			    { 
 			    height=60; width=1165;
 			    show_on_new=1;
-			    // Display for custom gifts. Need to check discardable to display on new.
-			    display_for=runclient(:item_osrc:a_origin IS NULL OR :rec_item_form:is_discardable);
+			    // Display for custom gifts with the entry endorsement. Need to check discardable to display on new.
+			    display_for=runclient((:item_osrc:a_origin IS NULL OR :rec_item_form:is_discardable) AND has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :ledger:value + ":"));
 
 			    rec_item_detail_pane "widget/pane"
 				{
@@ -724,12 +738,13 @@ bank_rec "widget/component-decl"
 					y = 15;
 					spacing = 5;
 					// only include the fields that make sense to set/edit
+					// Should never see this form without the entry endorsement, but make them labels to be safe
 					f_a_date_posted "widget/component"
 					    {
 					    path="/sys/cmp/smart_field.cmp";
 					    width=180;
 					    field='a_item_date';
-					    ctl_type='datetime'; 
+					    ctl_type=runserver(condition(has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :this:ledger + ":"), 'datetime', 'label'));
 					    label_width=75;
 					    text="item date: ";
 					    height = 18;
@@ -739,7 +754,7 @@ bank_rec "widget/component-decl"
 					    path="/sys/cmp/smart_field.cmp";
 					    width=400;
 					    field = 'a_comment';
-					    ctl_type=editbox; 
+					    ctl_type=runserver(condition(has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :this:ledger + ":"), 'editbox', 'label'));
 					    label_width=75;
 					    text="Comment: ";
 					    height = 18;
@@ -748,7 +763,7 @@ bank_rec "widget/component-decl"
 					    {
 					    path="/sys/cmp/smart_field.cmp";
 					    width=300; height = 18;
-					    ctl_type=editbox; 
+					    ctl_type=runserver(condition(has_endorsement('kardia:recon_entry', 'kardia:ledger:' + :this:ledger + ":"), 'editbox', 'label'));
 					    align=right;
 					    label_width=75;
 					    text="Amount:";
@@ -808,6 +823,9 @@ bank_rec "widget/component-decl"
 				clickimage="/sys/images/ico25c.gif";
 				disabledimage="/sys/images/ico25d.gif";
 				tooltip = runserver("Create a new line item");
+				// only show if entry is enabled
+				require_endorsements="kardia:recon_entry";
+				endorsement_context=runserver("kardia:ledger:" + :this:ledger + ":");
 				enabled = runclient(:rec_item_form:is_newable AND :account_osrc:a_is_customizable AND :recon_osrc:a_statement_id IS NOT NULL);
 				cnNew "widget/connector" { event="Click"; target=rec_item_form; action="New"; }
 				}
@@ -820,7 +838,10 @@ bank_rec "widget/component-decl"
 				clickimage="/sys/images/ico24c.gif";
 				disabledimage="/sys/images/ico24d.gif";
 				tooltip = runserver("Delete this line item");
-				enabled = runclient(:rec_item_form:is_editable AND :account_osrc:a_is_customizable);
+				// only show if entry is enabled
+				require_endorsements="kardia:recon_entry";
+				endorsement_context=runserver("kardia:ledger:" + :this:ledger + ":");
+				enabled = runclient(:rec_item_form:is_editable AND :account_osrc:a_is_customizable AND :item_osrc:a_origin IS NULL);
 				cnDelete "widget/connector" { event="Click"; target=rec_item_form; action="Delete"; }
 				}
 				rec_item_menu_spacer "widget/autolayoutspacer" { width=5; }
