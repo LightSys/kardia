@@ -292,43 +292,6 @@ plugin_base_config_rec "widget/component-decl"
 		    a_is_customizable=runclient(condition(:a_is_customizable == 0, 1, 0));
 		    event_condition=runclient(:Column == 'a_is_customizable' AND has_endorsement('kardia:recon_manage', 'kardia:ledger:' + :ledger_osrc:a_ledger_number + ":")); 
 		    }
-
-		// When the user clicks to enable reconciliation, import gifts from that account into the recon item table
-		enable_osrc "widget/osrc"
-		    {
-		    enable_ledger_number "widget/parameter" { type=string; param_name=a_ledger_number; }
-		    enable_account_code "widget/parameter" { type=string; param_name=a_account_code; }
-		    sql="exec /apps/kardia/modules/bank_rec/plugin_base_on_enable.qy cur_ledger=:parameters:a_ledger_number, cur_account=:parameters:a_account_code";
-		    autoquery=never;
-		    }
-		run_enable_rec "widget/connector"
-		    {
-		    source= account_table;
-		    target=enable_osrc;
-		    event=Click;
-		    action=QueryParam;
-		    a_ledger_number=runclient(:a_ledger_number);
-		    a_account_code=runclient(:a_account_code);
-		    event_condition=runclient(:Column == 'a_is_reconcilable' AND :a_is_reconcilable == 0 AND has_endorsement('kardia:recon_manage', 'kardia:ledger:' + :ledger_osrc:a_ledger_number + ":"));
-		    }
-		// When the user clicks to disable reconciliation, remove unreconciled gifts from that account already in the recon item table
-		disable_osrc "widget/osrc"
-		    {
-		    disable_ledger_number "widget/parameter" { type=string; param_name=a_ledger_number; }
-		    disable_account_code "widget/parameter" { type=string; param_name=a_account_code; }
-		    sql="exec /apps/kardia/modules/bank_rec/plugin_base_on_disable.qy cur_ledger=:parameters:a_ledger_number, cur_account=:parameters:a_account_code";
-		    autoquery=never;
-		    }
-		run_disable_rec "widget/connector"
-		    {
-		    source= account_table;
-		    target=disable_osrc;
-		    event=Click;
-		    action=QueryParam;
-		    a_ledger_number=runclient(:a_ledger_number);
-		    a_account_code=runclient(:a_account_code);
-		    event_condition=runclient(:Column == 'a_is_reconcilable' AND :a_is_reconcilable == 1 AND has_endorsement('kardia:recon_manage', 'kardia:ledger:' + :ledger_osrc:a_ledger_number + ":"));
-		    }
 		}
 	    }
 	}

@@ -1,5 +1,5 @@
 $Version=2$
-runpayroll "widget/page"
+bank_recon "widget/page"
     {
     title = "Bank Reconciliation - Kardia";
     width=1400;

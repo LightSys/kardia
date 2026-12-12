@@ -1,14 +1,17 @@
 $Version=2$
-last_bank_rec "system/query"
+rec_items "system/query"
     {
     cur_ledger "query/parameter" { type=string; }
     cur_account "query/parameter" { type=string; }
     cur_recon "query/parameter" { type=string; }
     hide_cutoff "query/parameter" { type=datetime; }
     hide_reconciled "query/parameter" { type=integer; }
+    // ALL (default), an origin code (GL, CR, DE, CD, PP, EG, ...), or CUSTOM for bank-rec-only items
+    origin "query/parameter" { type=string; default='ALL'; }
 
     sql = "
-
+	-- Take items from every origin (GL, CR, DE, CD, PP, EG, ...)
+	-- The source key shows the origin, for example CR-1234-1-5.
 	DECLARE OBJECT cutoff;
 	SELECT 
 	    :cutoff:value = convert('datetime', isnull(first(:a_config_value), '1900-01-01'))
@@ -19,7 +22,7 @@ last_bank_rec "system/query"
 	    AND :a_ledger_number = :parameters:cur_ledger
 	;
 
-	-- select from GL
+	-- select items that come from the GL (any origin)
 	SELECT
 	    :br:a_ledger_number, 
 	    :br:a_line_item,
@@ -31,7 +34,7 @@ last_bank_rec "system/query"
 	    :br:a_item_key,
 	    :br:a_item_date,
 	    a_date_posted =  dateformat(:gl:a_effective_date, 'dd MMM yyyy'), 
-	    a_display_key = 'GL-'+:br:a_batch_key+'-'+:br:a_group_key+'-'+:br:a_item_key,
+	    a_display_key = :br:a_origin+'-'+:br:a_batch_key+'-'+:br:a_group_key+'-'+:br:a_item_key,
 	    :br:a_comment,
 	    a_src_comment = :gl:a_comment, 
 	    a_credit = condition(:gl:a_amount < 0, :gl:a_amount, NULL), 
@@ -52,7 +55,8 @@ last_bank_rec "system/query"
 	    -- Need to make sure that if it's been reconciled it shows up here
 	    AND ((:cutoff:value <= :br:a_item_date AND :cutoff:value <= :gl:a_effective_date) 
 		OR (:br:a_is_reconciled = 1))
-	    AND :br:a_origin = 'GL'
+	    AND :br:a_origin IS NOT NULL
+	    AND (isnull(:parameters:origin, 'ALL') = 'ALL' OR :br:a_origin = :parameters:origin)
 	    AND (:parameters:cur_recon = :br:a_statement_id OR :br:a_is_reconciled = 0)
 	    AND :br:a_batch_key = :gl:a_batch_number 
 	    AND :br:a_group_key = :gl:a_journal_number 
@@ -60,9 +64,7 @@ last_bank_rec "system/query"
 	    AND (:parameters:hide_cutoff < :br:s_date_modified OR :br:a_is_reconciled = 0 OR :parameters:hide_reconciled = 0)
 	;
 
---	-- Select from CR
-
---	-- Select from custom
+	-- Select from custom (bank-rec-only items have a NULL origin)
 	SELECT
 	    :br:a_ledger_number, 
 	    :br:a_line_item,
@@ -92,10 +94,9 @@ last_bank_rec "system/query"
 	    -- Need to make sure that if it's been reconciled it shows up here
 	    AND ((:cutoff:value <= :br:a_item_date) OR (:br:a_is_reconciled = 1))
 	    AND :br:a_origin IS NULL
+	    AND (isnull(:parameters:origin, 'ALL') = 'ALL' OR :parameters:origin = 'CUSTOM')
 	    AND (:parameters:cur_recon = :br:a_statement_id OR :br:a_is_reconciled = 0)
 	;
-
-	-- TODO: link to CD and DE
 
 	";
     }
