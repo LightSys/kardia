@@ -572,7 +572,7 @@ bank_rec "widget/component-decl"
 				    hilight="#d0d0d0";
 				    mode=dynamic_server;
 				    numdisplay=8;
-				    sql="select 'All origins',      'ALL', 1
+				    sql="select 'All origins',      'ALL', 1;
 					select 'Journal Entry',      'GL', 0;
 					select 'Cash Receipts',      'CR', 0;
 					select 'Deposits',           'DE', 0;
