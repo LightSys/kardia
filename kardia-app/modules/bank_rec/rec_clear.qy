@@ -1,4 +1,5 @@
 $Version=2$
+//  Deletes a reconciliation and unreconciles its items.
 clear_bank_rec "system/query"
     {
     cur_ledger "query/parameter" { type=string; }

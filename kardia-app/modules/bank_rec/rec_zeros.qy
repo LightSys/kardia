@@ -1,5 +1,6 @@
 $Version=2$
-last_bank_rec "system/query"
+// Lists the reconciliations of an account with their totals.
+rec_zeros "system/query"
     {
     cur_ledger "query/parameter" { type=string; }
     cur_account "query/parameter" { type=string; }
@@ -8,14 +9,14 @@ last_bank_rec "system/query"
 
 	-- find the cutoff date
 	DECLARE OBJECT cutoff;
-          SELECT
-              :cutoff:value = convert('datetime', isnull(first(:a_config_value), '1900-01-01'))
-          FROM
-              /apps/kardia/data/Kardia_DB/a_config/rows
-          WHERE
-              :a_config_name = 'ReconCutOff'
-              AND :a_ledger_number = :parameters:cur_ledger
-	  ;
+	SELECT
+	    :cutoff:value = convert('datetime', isnull(first(:a_config_value), '1900-01-01'))
+	FROM
+	    /apps/kardia/data/Kardia_DB/a_config/rows
+	WHERE
+	    :a_config_name = 'ReconCutOff'
+	    AND :a_ledger_number = :parameters:cur_ledger
+	;
 
 	-- match reconciliations with any before it
 	DECLARE COLLECTION rec_pairs;

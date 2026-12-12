@@ -4,7 +4,7 @@ last_bank_rec "system/query"
     cur_ledger "query/parameter" { type=string; }
 
     sql = "
-	-- TODO: add in the start date limiter 
+	-- TODOD: have this support more than just the GL
 
 	DECLARE OBJECT cutoff;
 	SELECT 
@@ -17,7 +17,7 @@ last_bank_rec "system/query"
 	;
 
 	-- delete all orphaned records
-	-- clean out items orphaned by GL
+	-- clean out items orphaned or unposted by GL
 	DELETE FROM 
 	    IDENTITY /apps/kardia/data/Kardia_DB/a_bank_recon_item/rows bi,
 	    /apps/kardia/data/Kardia_DB/a_bank_recon_accts/rows ba
@@ -33,8 +33,9 @@ last_bank_rec "system/query"
 		    count(1)
 		FROM 
 		    /apps/kardia/data/Kardia_DB/a_transaction/rows t 
-		WHERE 
+		WHERE
 		    :t:a_effective_date >= :cutoff:value
+		    AND :t:a_posted = 1
 		    AND :bi:a_ledger_number = :t:a_ledger_number
 		    AND :bi:a_account_code = :t:a_account_code
 		    AND :bi:a_batch_key = :t:a_batch_number
@@ -72,6 +73,8 @@ last_bank_rec "system/query"
 	    :gl:a_effective_date >= :cutoff:value
 	    AND :gl:a_ledger_number = :parameters:cur_ledger
 	    AND :gl:a_origin = 'GL'
+	    AND :gl:a_posted = 1
+	    AND :gl:a_transaction_type = 'T'
 	    AND :gl:a_account_code = :ba:a_account_code
 	    AND :ba:a_is_reconcilable = 1
 	    AND :ba:a_ledger_number = :parameters:cur_ledger
@@ -79,7 +82,7 @@ last_bank_rec "system/query"
 	    :a_ledger_number, :a_batch_key, :a_group_key, :a_item_key, :a_origin
 	UPDATE SET
 	    a_amount = :a_amount,
-	    a_item_date = :a_effective_date,
+	    a_item_date = :a_effective_date, -- this should maybe be :gl:a_effective_date?
 	    s_date_modified = getdate() IF MODIFIED,
 	    s_modified_by = user_name() IF MODIFIED
 	;
