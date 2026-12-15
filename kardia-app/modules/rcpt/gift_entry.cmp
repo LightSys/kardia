@@ -999,7 +999,7 @@ gift_entry "widget/component-decl"
 				field="p_donor_partner_id";
 				ledger=runserver(:this:ledger);
 
-				donor_hints "widget/hints" { style=strnull; }
+				donor_hints "widget/hints" { style=strnull,applyonchange; }
 
 				on_donor_change_load_sidebar "widget/connector"
 				    {
@@ -1047,7 +1047,7 @@ gift_entry "widget/component-decl"
 				field="p_ack_partner_id";
 				ledger=runserver(:this:ledger);
 
-				ack_hints "widget/hints" { style=strnull; }
+				ack_hints "widget/hints" { style=strnull,applyonchange; }
 
 				on_ack_change "widget/connector"
 				    {
