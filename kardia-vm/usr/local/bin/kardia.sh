@@ -1760,6 +1760,38 @@ function verifyLinksigningKey
     }
 
 
+# Run the site's post-build script, if one exists, after Centrallix is
+# installed and before it restarts.  The script runs as the user doing the
+# build, with CXPREFIX set to the install prefix and DEVMODE and WKFMODE set
+# to the current modes.  It must be executable, and it and its directory
+# must be owned by root and writable only by root.
+function runPostBuildHook
+    {
+    local HOOK=/usr/local/etc/centrallix/post_build.sh
+    if [ ! -e "$HOOK" ]; then
+	return 0
+    fi
+    local UNSAFE=$(find "$HOOK" "$(dirname "$HOOK")" -maxdepth 0 \( ! -user root -o -perm /022 \))
+    if [ -n "$UNSAFE" ]; then
+	echo "Failed to run $HOOK: not owned by root or writable by others: $UNSAFE"
+	echo "Press ENTER to return to the menu."
+	read ANS
+	return 1
+    fi
+    if [ ! -x "$HOOK" ]; then
+	echo "Failed to run $HOOK: not executable.  Press ENTER to return to the menu."
+	read ANS
+	return 1
+    fi
+    CXPREFIX="$1" DEVMODE="$DEVMODE" WKFMODE="$WKFMODE" "$HOOK"
+    if [ "$?" != 0 ]; then
+	echo "Errors running $HOOK.  Press ENTER to return to the menu."
+	read ANS
+	return 1
+    fi
+    }
+
+
 # Rebuild / reinstall Centrallix - as user, individual repositories.
 function doBuildAsSeparateUser
     {
@@ -1856,6 +1888,8 @@ function doBuildAsSeparateUser
     if [ ! -f "$KSRC/kardia-app/tpl/$USER.tpl" ]; then
 	cp "$KSRC/kardia-app/tpl/newuser_default.tpl" "$KSRC/kardia-app/tpl/$USER.tpl"
     fi
+
+    runPostBuildHook "$INSTDIR" || return 1
 
     # Auto restart?
     if [ "$AUTORESTART" = yes ]; then
@@ -1972,6 +2006,8 @@ function doBuildAsUser
 	cp "$KSRC/kardia-app/tpl/newuser_default.tpl" "$KSRC/kardia-app/tpl/$USER.tpl"
     fi
 
+    runPostBuildHook ~/cxinst || return 1
+
     # Auto restart?
     if [ "$AUTORESTART" = yes ]; then
 	cxStart
@@ -2084,6 +2120,8 @@ function doBuildAsRoot
 
     # Create user templates for Kardia?
     doMakeTplFiles
+
+    runPostBuildHook /usr/local || return 1
 
     # Auto restart?
     if [ "$AUTORESTART" = yes ]; then
