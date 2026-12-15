@@ -31,7 +31,7 @@ plugin_menu_act_logins "widget/component-decl"
 	event=Open;
 	target=f_start;
 	action=SetItems;
-	RowLimit=360;
+	RowLimit=540;
 	SQL = runserver("select label = :a_period + ' - ' + :a_period_desc, value = :a_period, grp = :a_ledger_number + '|' + :a_parent_period from  /apps/kardia/data/Kardia_DB/a_period/rows where :a_summary_only = 0 order by :a_period asc");
 	}
 
