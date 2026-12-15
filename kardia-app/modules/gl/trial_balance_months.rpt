@@ -23,6 +23,7 @@ trial_balance_months "system/report"
     show1900 "report/parameter" { type=integer; default=1; }
     unposted "report/parameter" { type=integer; default=0; }
     summchart "report/parameter" { type=integer; default=0; }
+    fundchart "report/parameter" { type=integer; default=1; }
     control "report/parameter" { type=integer; default=0; }
     showzero "report/parameter" { type=integer; default=0; }
 
@@ -292,8 +293,18 @@ trial_balance_months "system/report"
 	    t_d4 "report/data" { condition=runserver(:this:unposted); value = runserver("*** WARNING:  DATA INCLUDES UNPOSTED TRANSACTIONS ***\n"); }
 	    }
 
+	byfund_title "report/area"
+	    {
+	    condition=runserver(:this:fundchart == 1);
+	    x=0; width=80; height=3;
+	    font=helvetica;
+	    value = runserver("\n\nBy Fund Trial Balance:\n");
+	    style=bold;
+	    }
+
 	table "report/table"
 	    {
+	    condition=runserver(:this:fundchart == 1);
 	    x=0; width=105; height=0;
 	    columns=16;
 	    widths = 5,5,7,6,6,6,6,6,6,6,6,6,6,6,6,7;

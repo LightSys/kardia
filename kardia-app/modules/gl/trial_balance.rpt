@@ -22,6 +22,7 @@ trial_balance "system/report"
     show1900 "report/parameter" { type=integer; default=1; }
     unposted "report/parameter" { type=integer; default=0; }
     summchart "report/parameter" { type=integer; default=0; }
+    fundchart "report/parameter" { type=integer; default=1; }
     control "report/parameter" { type=integer; default=0; }
     showzero "report/parameter" { type=integer; default=0; }
 
@@ -176,8 +177,18 @@ trial_balance "system/report"
 	    t_d4 "report/data" { condition=runserver(:this:unposted); value = runserver("*** WARNING:  DATA INCLUDES UNPOSTED TRANSACTIONS ***\n"); }
 	    }
 
+	byfund_title "report/area"
+	    {
+	    condition=runserver(:this:fundchart == 1);
+	    x=0; width=80; height=3;
+	    font=helvetica;
+	    value = runserver("\n\nBy Fund Trial Balance:\n");
+	    style=bold;
+	    }
+
 	table "report/table"
 	    {
+	    condition=runserver(:this:fundchart == 1);
 	    x=0; width=80; height=0;
 	    columns=6;
 	    widths=5.5,5.5,39,9,9,9;
@@ -271,6 +282,7 @@ trial_balance "system/report"
 
 	glwide_title "report/area"
 	    {
+	    condition=runserver(:this:summchart == 1);
 	    x=0; width=80; height=3;
 	    font=helvetica;
 	    value = runserver("\n\nGL Accounts Summary" + condition(:this:fund is not null, " for " + :this:fund, "") + ":\n");
