@@ -404,7 +404,7 @@ gift_import "widget/component-decl"
 							    :eg:i_eg_donormap_confidence == 2 and :eg:i_eg_fundmap_confidence == 2 and :eg:i_eg_acctmap_confidence == 2,
 							    '/sys/images/green_check.gif',
 							    condition(
-								:eg:i_eg_donormap_confidence == 0 or :eg:i_eg_fundmap_confidence == 0 or :eg:i_eg_acctmap_confidence == 0,
+								isnull(:eg:i_eg_donormap_confidence, 0) == 0 or isnull(:eg:i_eg_fundmap_confidence, 0) == 0 or isnull(:eg:i_eg_acctmap_confidence, 0) == 0,
 								'/sys/images/red_x.gif',
 								'/sys/images/yellow_exclam.gif'
 								)
@@ -422,7 +422,7 @@ gift_import "widget/component-decl"
 							    :eg:i_eg_fundmap_confidence == 2 and :eg:i_eg_acctmap_confidence == 2,
 							    '/sys/images/green_check.gif',
 							    condition(
-								:eg:i_eg_donormap_confidence == 0 or :eg:i_eg_donormap_confidence is null or :eg:i_eg_acctmap_confidence == 0 or :eg:i_eg_acctmap_confidence is null,
+								:eg:i_eg_fundmap_confidence == 0 or :eg:i_eg_fundmap_confidence is null or :eg:i_eg_acctmap_confidence == 0 or :eg:i_eg_acctmap_confidence is null,
 								'/sys/images/red_x.gif',
 								'/sys/images/yellow_exclam.gif'
 								)
@@ -755,15 +755,43 @@ gift_import "widget/component-decl"
 						    height=24;
 						    spacing=4;
 
+						    donor_qa_img "widget/image"
+							{
+							width=16;
+							height=16;
+							// Else-if chain: the first true test picks the icon
+							source=runclient(
+							    condition(:qa_form:form_mode == 'NoData',
+								'/sys/images/trans_1.gif',
+							    condition(isnull(:qa_donorconf_var:value,0) == 2,
+								'/sys/images/green_check.gif',
+							    condition(isnull(:qa_donorconf_var:value,0) == 0,
+								'/sys/images/red_x.gif',
+							    '/sys/images/yellow_exclam.gif'	// default
+							    ))));
+							}
+
 						    kardia_donor_key "widget/component"
 							{
-							width=217;
+							width=197;
 							path="/apps/kardia/modules/base/editbox_table.cmp";
 							field='p_donor_partner_key';
 							text='Donor:';
-							label_width=60;
+							label_width=54;
 							popup_width=380;
-							popup_sql="select value = :p:p_partner_key, label = condition(char_length(rtrim(:p:p_org_name)) > 0, :p:p_org_name, :p:p_given_name + ' ' + :p:p_surname) + isnull(' [' + :pl:p_city + ', ' + :pl:p_state_province + ' ' + :pl:p_postal_code + '] #' + :p:p_partner_key, '') from /apps/kardia/data/Kardia_DB/p_partner/rows p, /apps/kardia/data/Kardia_DB/p_location/rows pl where :p:p_partner_key *= :pl:p_partner_key";
+							popup_sql=runserver(
+							    "select"
+								+" value = :p:p_partner_key,"
+								+" label = condition(char_length(rtrim(:p:p_org_name)) > 0,"
+								    +" :p:p_org_name,"
+								    +" :p:p_given_name + ' ' + :p:p_surname)"
+								    +" + isnull(' [' + :pl:p_city + ', ' + :pl:p_state_province + ' ' + :pl:p_postal_code + '] #' + :p:p_partner_key, '')"
+							    +" from"
+								+" /apps/kardia/data/Kardia_DB/p_partner/rows p,"
+								+" /apps/kardia/data/Kardia_DB/p_location/rows pl"
+							    +" where"
+								+" :p:p_partner_key *= :pl:p_partner_key"
+							    );
 							search_field_list="p_partner_key,*p_given_name*,*p_surname*,*p_org_name*,p_legacy_key_1,*p_legacy_key_2*";
 							key_name="p_partner_key";
 							object_name="Donor";
@@ -827,38 +855,89 @@ gift_import "widget/component-decl"
 							}
 						    }
 
-						f_desig_cc "widget/component"
+						f_desig_hbox "widget/hbox"
 						    {
 						    height=20;
-						    path="/apps/kardia/modules/base/editbox_table.cmp";
-						    field='a_fund';
-						    text='Desig.:';
-						    label_width=60;
-						    popup_width=380;
-						    popup_sql=runserver("select value = :c:a_fund, label = :c:a_fund + ' - ' + condition(isnull(:cr:a_receiptable,0) = 1, :c:a_fund_desc + isnull(' (legacy # ' + :c:a_legacy_code + ')',''), '** CLOSED **') from /apps/kardia/data/Kardia_DB/a_fund/rows c, /apps/kardia/data/Kardia_DB/a_fund_receipting/rows cr where :c:a_is_posting = 1 and :c:a_ledger_number = " + quote(:this:ledger) + " and :cr:a_ledger_number =* :c:a_ledger_number and :cr:a_fund =* :c:a_fund");
-						    search_field_list="a_fund*,*a_fund_desc*,a_legacy_code*";
-						    key_name="a_fund";
-						    object_name="Fund";
-						    popup_text="Select Designation:";
-						    empty_desc="required";
+						    spacing=4;
 
-						    desig_hints "widget/hints" { style=applyonchange,uppercase; }
-
-						    set_accts_based_on_cc "widget/connector"
+						    fund_qa_img "widget/image"
 							{
-							event = DataChange;
-							target = f_desig_acct_dd;
-							action = SetItems;
-							SQL=runclient("select label = :a:a_account_code + ': ' + :a:a_acct_desc, value = :a:a_account_code, selected = 1 from /apps/kardia/data/Kardia_DB/a_fund_receipting_accts/rows cr, /apps/kardia/data/Kardia_DB/a_account/rows a where :cr:a_fund = " + quote(:f_desig_cc:content) + " and :cr:a_ledger_number = " + quote(:gift_import:ledger) + " and :a:a_ledger_number = :cr:a_ledger_number and :a:a_account_code = :cr:a_account_code order by :cr:a_is_default asc");
+							width=16;
+							height=16;
+							// Else-if chain: the first true test picks the icon
+							source=runclient(
+							    condition(:qa_form:form_mode == 'NoData',
+								'/sys/images/trans_1.gif',
+							    condition(isnull(:qa_fundconf_var:value,0) == 2,
+								'/sys/images/green_check.gif',
+							    condition(isnull(:qa_fundconf_var:value,0) == 0,
+								'/sys/images/red_x.gif',
+							    '/sys/images/yellow_exclam.gif'	// default
+							    ))));
 							}
 
-						    set_confidence_cc "widget/connector"
+						    f_desig_cc "widget/component"
 							{
-							event = DataChange;
-							event_condition = runclient((not :FromOSRC) and isnull(:gift_import_osrc:i_eg_fundmap_confidence,0) < 2);
-							target = qa_fundconf_var;
-							action = SetValue;
-							Value = runclient(2);
+							width=251;
+							height=20;
+							path="/apps/kardia/modules/base/editbox_table.cmp";
+							field='a_fund';
+							text='Desig.:';
+							label_width=54;
+							popup_width=380;
+							popup_sql=runserver(
+							    "select"
+								+" value = :c:a_fund,"
+								+" label = :c:a_fund + ' - ' + condition(isnull(:cr:a_receiptable,0) = 1,"
+								    +" :c:a_fund_desc + isnull(' (legacy # ' + :c:a_legacy_code + ')',''),"
+								    +" '** CLOSED **')"
+							    +" from"
+								+" /apps/kardia/data/Kardia_DB/a_fund/rows c,"
+								+" /apps/kardia/data/Kardia_DB/a_fund_receipting/rows cr"
+							    +" where"
+								+" :c:a_is_posting = 1 and :c:a_ledger_number = " + quote(:this:ledger)
+								+" and :cr:a_ledger_number =* :c:a_ledger_number"
+								+" and :cr:a_fund =* :c:a_fund"
+							    );
+							search_field_list="a_fund*,*a_fund_desc*,a_legacy_code*";
+							key_name="a_fund";
+							object_name="Fund";
+							popup_text="Select Designation:";
+							empty_desc="required";
+
+							desig_hints "widget/hints" { style=applyonchange,uppercase; }
+
+							set_accts_based_on_cc "widget/connector"
+							    {
+							    event = DataChange;
+							    target = f_desig_acct_dd;
+							    action = SetItems;
+							    SQL=runclient(
+								"select"
+								    +" label = :a:a_account_code + ': ' + :a:a_acct_desc,"
+								    +" value = :a:a_account_code,"
+								    +" selected = 1"
+								+" from"
+								    +" /apps/kardia/data/Kardia_DB/a_fund_receipting_accts/rows cr,"
+								    +" /apps/kardia/data/Kardia_DB/a_account/rows a"
+								+" where"
+								    +" :cr:a_fund = " + quote(:f_desig_cc:content)
+								    +" and :cr:a_ledger_number = " + quote(:gift_import:ledger)
+								    +" and :a:a_ledger_number = :cr:a_ledger_number"
+								    +" and :a:a_account_code = :cr:a_account_code"
+								+" order by"
+								    +" :cr:a_is_default asc"
+								);
+							    }
+
+							set_confidence_cc "widget/connector"
+							    {
+							    event = DataChange;
+							    event_condition = runclient((not :FromOSRC) and isnull(:gift_import_osrc:i_eg_fundmap_confidence,0) < 2);
+							    target = qa_fundconf_var;
+							    action = SetValue;
+							    Value = runclient(2);
+							    }
 							}
 
 						    // osrc to look up what to change the i_eg_desig_name value to (if at all) when the a_fund value is changed in the UI
@@ -953,31 +1032,64 @@ gift_import "widget/component-decl"
 							Value = 1;
 							}
 						    }
-						
-						remember_cc "widget/component" { height=20; path="/sys/cmp/smart_field.cmp"; field=i_eg_fundmap_future; ctl_type=checkboxleft; text="Remember this designation"; x=62; remember_cc_hints "widget/hints" { default=runclient(1); style=notnull; } }
-						f_desig_acct_dd "widget/component"
+						remember_cc "widget/component" { height=20; path="/sys/cmp/smart_field.cmp"; field=i_eg_fundmap_future; ctl_type=checkboxleft; text="Remember this designation"; x=76; remember_cc_hints "widget/hints" { default=runclient(1); style=notnull; } }
+						acct_hbox "widget/hbox"
 						    {
-						    height = 20;
-						    path = "/sys/cmp/smart_field.cmp";
-						    label_width=60;
-						    text = "GL Acct:";
-						    field = "a_account_code";
-						    ctl_type = dropdown;
-						    sql = "select '','' where 1 = 0";
-						    invalid_select_default = yes;
+						    height=20;
+						    spacing=4;
 
-						    ac_hints "widget/hints" { style=notnull; }
-
-						    set_confidence_acct "widget/connector"
+						    acct_qa_img "widget/image"
 							{
-							event = DataChange;
-							event_condition = runclient((not :FromOSRC) and isnull(:gift_import_osrc:i_eg_acctmap_confidence,0) < 2);
-							target = qa_acctconf_var;
-							action = SetValue;
-							Value = runclient(2);
+							width=16;
+							height=16;
+							// Else-if chain: the first true test picks the icon
+							source=runclient(
+							    condition(:qa_form:form_mode == 'NoData',
+								'/sys/images/trans_1.gif',
+							    condition(isnull(:qa_acctconf_var:value,0) == 2,
+								'/sys/images/green_check.gif',
+							    condition(isnull(:qa_acctconf_var:value,0) == 0,
+								'/sys/images/red_x.gif',
+							    '/sys/images/yellow_exclam.gif'	// default
+							    ))));
+							}
+
+						    f_desig_acct_dd "widget/component"
+							{
+							height = 20;
+							path = "/sys/cmp/smart_field.cmp";
+							label_width=54;
+							text = "GL Acct:";
+							field = "a_account_code";
+							ctl_type = dropdown;
+							sql = "select '','' where 1 = 0";
+							invalid_select_default = yes;
+
+							ac_hints "widget/hints" { style=notnull; }
+
+							set_confidence_acct "widget/connector"
+							    {
+							    event = DataChange;
+							    event_condition = runclient((not :FromOSRC) and isnull(:gift_import_osrc:i_eg_acctmap_confidence,0) < 2);
+							    target = qa_acctconf_var;
+							    action = SetValue;
+							    Value = runclient(2);
+							    }
+							// The confidence also needs set if this was auto-filled when the user selected a fund
+							set_confidence_acct_auto "widget/connector"
+							    {
+							    event = DataChange;
+							    // Only after the user changed the fund, not when a row's account list loads late
+							    event_condition = runclient(:FromOSRC and :qa_form:form_mode == 'Modify'
+								and rtrim(isnull(:f_desig_cc:content,'')) != rtrim(isnull(:gift_import_osrc:a_fund,''))
+								and isnull(:gift_import_osrc:i_eg_acctmap_confidence,0) < 2);
+							    target = qa_acctconf_var;
+							    action = SetValue;
+							    Value = runclient(2);
+							    }
 							}
 						    }
-						remember_acct "widget/component" { height=20; path="/sys/cmp/smart_field.cmp"; field=i_eg_acctmap_future; ctl_type=checkboxleft; text="Remember this GL account"; x=62; remember_acct_hints "widget/hints" { default=runclient(1); style=notnull; } }
+						remember_acct "widget/component" { height=20; path="/sys/cmp/smart_field.cmp"; field=i_eg_acctmap_future; ctl_type=checkboxleft; text="Remember this GL account"; x=76; remember_acct_hints "widget/hints" { default=runclient(1); style=notnull; } }
 						}
 
 					    ctls_pane "widget/vbox"
