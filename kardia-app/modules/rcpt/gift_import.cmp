@@ -765,7 +765,7 @@ gift_import "widget/component-decl"
 							path="/apps/kardia/modules/base/editbox_table.cmp";
 							field='p_donor_partner_key';
 							text='Donor:';
-							label_width=60;
+							label_width=54;
 							popup_width=380;
 							popup_sql=runserver(
 							    "select"
@@ -865,7 +865,7 @@ gift_import "widget/component-decl"
 							path="/apps/kardia/modules/base/editbox_table.cmp";
 							field='a_fund';
 							text='Desig.:';
-							label_width=60;
+							label_width=54;
 							popup_width=380;
 							popup_sql=runserver(
 							    "select"
@@ -922,7 +922,7 @@ gift_import "widget/component-decl"
 							    }
 							}
 						    }
-						remember_cc "widget/component" { height=20; path="/sys/cmp/smart_field.cmp"; field=i_eg_fundmap_future; ctl_type=checkboxleft; text="Remember this designation"; x=82; remember_cc_hints "widget/hints" { default=runclient(1); style=notnull; } }
+						remember_cc "widget/component" { height=20; path="/sys/cmp/smart_field.cmp"; field=i_eg_fundmap_future; ctl_type=checkboxleft; text="Remember this designation"; x=76; remember_cc_hints "widget/hints" { default=runclient(1); style=notnull; } }
 						acct_hbox "widget/hbox"
 						    {
 						    height=20;
@@ -948,7 +948,7 @@ gift_import "widget/component-decl"
 							{
 							height = 20;
 							path = "/sys/cmp/smart_field.cmp";
-							label_width=60;
+							label_width=54;
 							text = "GL Acct:";
 							field = "a_account_code";
 							ctl_type = dropdown;
@@ -969,14 +969,17 @@ gift_import "widget/component-decl"
 							set_confidence_acct_auto "widget/connector"
 							    {
 							    event = DataChange;
-							    event_condition = runclient(:FromOSRC and :qa_form:form_mode == 'Modify' and isnull(:gift_import_osrc:i_eg_acctmap_confidence,0) < 2);
+							    // Only after the user changed the fund, not when a row's account list loads late
+							    event_condition = runclient(:FromOSRC and :qa_form:form_mode == 'Modify'
+								and rtrim(isnull(:f_desig_cc:content,'')) != rtrim(isnull(:gift_import_osrc:a_fund,''))
+								and isnull(:gift_import_osrc:i_eg_acctmap_confidence,0) < 2);
 							    target = qa_acctconf_var;
 							    action = SetValue;
 							    Value = runclient(2);
 							    }
 							}
 						    }
-						remember_acct "widget/component" { height=20; path="/sys/cmp/smart_field.cmp"; field=i_eg_acctmap_future; ctl_type=checkboxleft; text="Remember this GL account"; x=82; remember_acct_hints "widget/hints" { default=runclient(1); style=notnull; } }
+						remember_acct "widget/component" { height=20; path="/sys/cmp/smart_field.cmp"; field=i_eg_acctmap_future; ctl_type=checkboxleft; text="Remember this GL account"; x=76; remember_acct_hints "widget/hints" { default=runclient(1); style=notnull; } }
 						}
 
 					    ctls_pane "widget/vbox"
