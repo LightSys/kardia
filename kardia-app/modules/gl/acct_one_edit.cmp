@@ -15,7 +15,7 @@ acct_one_edit "widget/component-decl"
 	target=f_a_parent_account_code;
 	action=SetValue;
 	Value=runclient(substring(:tree_widget:selected_name, 1, charindex('|',:tree_widget:selected_name) - 1));
-	// make sure to leave the value NULL if the parent account does not exist or cannot be determined
+	// only set the parent when an account (not a ledger) is selected in the tree
 	event_condition=runclient(charindex('|', :tree_widget:selected_name) > 0);
 	}
 
