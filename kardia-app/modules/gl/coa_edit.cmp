@@ -1,10 +1,9 @@
 $Version=2$
 coa_edit "widget/component-decl"
     {
+    width=778; height=525;
 
     ledger "widget/parameter" { type=string; default=runserver((select first(:a_ledger_number) from /apps/kardia/data/Kardia_DB/a_ledger/rows order by :s_date_modified desc)); }
-
-    width=778; height=525;
 
     master_cmp "widget/component"
 	{
@@ -13,7 +12,6 @@ coa_edit "widget/component-decl"
 	mode=dynamic;
 
 	component="/apps/kardia/modules/gl/cc_acct_edit.cmp";
-	ledger = runserver(:this:ledger);
 	icon = "/apps/kardia/images/icons/gift.gif";
 	toplevel = yes;
 	w=778; h=525;
@@ -54,6 +52,7 @@ coa_edit "widget/component-decl"
 	    accts "widget/component"
 		{
 		path="/apps/kardia/modules/gl/accts_edit.cmp";
+		ledger = runserver(:this:ledger);
 		ledger_osrc = ledger_osrc;
 		}
 	    }
