@@ -18,7 +18,7 @@ accts_edit "widget/component-decl"
 	path = "/apps/kardia/modules/gl/tree_list_data.cmp";
 	object_name = "Account";
 	tree_source = "/apps/kardia/modules/gl/accounts.qyt/";
-	osrc_source = "/apps/kardia/modules/gl/accounts.qyt/0US";
+	osrc_source = runserver("/apps/kardia/modules/gl/accounts.qyt/" + :this:ledger);
 	ledger_osrc = ledger_osrc;
 	ledger = runserver(:this:ledger);
 	preselect = runserver(:this:acct);
